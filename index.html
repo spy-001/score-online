@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Scoreboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-page: #f5f6f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef0f4;
+      --border-light: #e2e5ec;
+      --border-strong: #cbd1dd;
+      --text-primary: #111827;
+      --text-secondary: #4b5563;
+      --text-muted: #9ca3af;
+      --accent-dark: #18181b;
+      --accent-dark-hover: #27272a;
+      --pos-text: #059669;
+      --pos-bg: #ecfdf5;
+      --pos-border: #a7f3d0;
+      --neg-text: #dc2626;
+      --neg-bg: #fef2f2;
+      --neg-border: #fecaca;
+      --warn-text: #d97706;
+      --warn-bg: #fffbeb;
+      --orange-bg: #fff7ed;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.05);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 16px; background: var(--bg-page); color: var(--text-primary); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+    main { max-width: 820px; margin: auto; }
+    body.tv-mode { padding: 20px 28px; }
+    body.tv-mode main { max-width: 100%; }
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 16px; }
+    h2 { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 14px; }
+    button, input { font: inherit; border: 1px solid var(--border-strong); border-radius: 10px; padding: 10px 14px; transition: all 0.15s ease; }
+    input { background: var(--bg-surface); color: var(--text-primary); outline: none; }
+    input:focus { border-color: var(--accent-dark); box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08); }
+    button { cursor: pointer; background: var(--bg-surface); color: var(--text-primary); font-weight: 500; box-shadow: var(--shadow-sm); }
+    button:hover:not(:disabled) { background: var(--bg-subtle); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    button.btn-primary { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; font-weight: 600; }
+    button.btn-primary:hover:not(:disabled) { background: var(--accent-dark-hover); }
+    button.btn-red { background: var(--bg-surface); border-color: var(--neg-border); color: var(--neg-text); }
+    button.btn-red:hover:not(:disabled) { background: var(--neg-bg); }
+    button.btn-amber { background: var(--bg-surface); border-color: #fde68a; color: var(--warn-text); }
+    button.btn-amber:hover:not(:disabled) { background: var(--warn-bg); }
+    button.btn-link { background: none; border: none; box-shadow: none; padding: 0; color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; font-size: 0.88rem; border-radius: 4px; }
+    button.btn-link:hover:not(:disabled) { background: none; color: var(--text-secondary); }
+    .reconnect-hint { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-light); text-align: center; font-size: 0.88rem; color: var(--text-secondary); }
+    .toast { position: fixed; top: 22px; left: 50%; transform: translateX(-50%) translateY(-16px); background: #18181b; color: #fff; padding: 11px 20px; border-radius: 12px; font-size: 0.95rem; font-weight: 600; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22); z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .panel, .player-row { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: var(--shadow-sm); }
+    .player-row { padding: 12px; margin-bottom: 10px; background: var(--bg-page); }
+    .toolbar, .form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .choices button { padding: 20px 14px; font-size: 1.05rem; border-radius: 12px; }
+    .hidden { display: none !important; }
+    .muted { color: var(--text-secondary); }
+    .status { min-height: 1.4em; color: var(--text-secondary); margin: 10px 0 0; font-size: 0.9rem; }
+    .error { min-height: 1.4em; color: var(--neg-text); font-size: 0.9rem; margin: 8px 0 0; }
+    .player-row input[type="text"] { flex: 1; min-width: 120px; background: var(--bg-surface); }
+    .player-row img { width: 40px; height: 40px; object-fit: cover; border-radius: 50%; border: 1px solid var(--border-strong); }
+    .m-round-card { background: var(--bg-page); border: 1px solid var(--border-light); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .m-p-info { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+    .m-avatar { width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0; object-fit: cover; background: var(--bg-subtle); border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 18px; color: var(--text-secondary); }
+    .m-p-name { font-weight: 600; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-p-total { font-size: 0.85rem; font-weight: 600; }
+    .m-input-group { display: flex; align-items: center; gap: 6px; }
+    .sign-toggle { width: 44px; height: 44px; font-size: 1.35rem; font-weight: 700; border-radius: 10px; padding: 0; display: grid; place-items: center; box-shadow: none; }
+    .sign-toggle.is-minus { background: var(--neg-bg); border-color: var(--neg-border); color: var(--neg-text); }
+    .sign-toggle.is-plus { background: var(--pos-bg); border-color: var(--pos-border); color: var(--pos-text); }
+    .m-num-input { width: 92px; height: 44px; font-size: 1.25rem; font-weight: 700; text-align: center; padding: 6px; border: 1px solid var(--border-strong); font-variant-numeric: tabular-nums; }
+    .mini-sheet-wrap { overflow-x: auto; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 14px; margin-top: 14px; box-shadow: var(--shadow-sm); }
+    .tv-topbar { display: flex; justify-content: space-between; align-items: center; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 14px; padding: 12px 22px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+    .tv-room { font-size: 1.15rem; font-weight: 600; color: var(--text-secondary); }
+    .tv-room span { color: var(--text-primary); font-weight: 800; letter-spacing: 2px; font-size: 1.4rem; margin-left: 6px; }
+    .tv-round { font-size: 1.15rem; font-weight: 600; color: var(--text-primary); background: var(--bg-subtle); padding: 6px 16px; border-radius: 99px; }
+    .tv-rule { font-size: 1.15rem; font-weight: 600; color: var(--neg-text); }
+    .tv-status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--pos-text); margin-right: 8px; }
+    .tv-status-dot.offline { background: var(--neg-text); }
+    .sheet-container { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-md); }
+    .sheet-scroll { max-height: calc(100vh - 125px); min-height: 300px; overflow-y: auto; }
+    table.score-sheet { width: 100%; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+    table.score-sheet th { position: sticky; top: 0; background: #fafbfc; z-index: 5; padding: 16px 8px; border-bottom: 1px solid var(--border-strong); border-right: 1px solid var(--border-light); vertical-align: top; }
+    table.score-sheet th.col-round { width: 72px; font-size: 0.95rem; font-weight: 600; color: var(--text-muted); vertical-align: middle; }
+    table.score-sheet td { padding: 12px 8px; border-bottom: 1px solid var(--border-light); font-size: 1.65rem; }
+    body:not(.tv-mode) table.score-sheet th { font-size: 0.9rem; padding: 10px 4px; font-weight: 600; }
+    body:not(.tv-mode) table.score-sheet td { font-size: 0.95rem; padding: 8px 4px; }
+    .th-player-box { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+    .th-badge { font-size: 0.8rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; min-height: 1.5em; display: flex; align-items: center; justify-content: center; }
+    .badge-safe { background: var(--pos-bg); color: var(--pos-text); border: 1px solid var(--pos-border); }
+    .badge-danger { background: var(--warn-bg); color: var(--warn-text); border: 1px solid #fde68a; }
+    .badge-pig { font-size: 40px; line-height: 1; padding: 0; background: transparent; border: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15)); }
+    .portrait-wrap { width: 80px; height: 80px; position: relative; margin: auto; }
+    .portrait { width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--border-strong); object-fit: cover; background: var(--bg-subtle); display: grid; place-items: center; font-size: 36px; color: var(--text-secondary); }
+    .is-safe .portrait { border-color: var(--pos-text); }
+    .is-loser .portrait { border-color: var(--neg-text); filter: grayscale(0.8); opacity: 0.85; }
+    .th-p-name { font-size: 1.25rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+    th.is-loser { background: #fff8f8 !important; }
+    th.is-safe { background: #f6fdf9 !important; }
+    .horn { display: none; position: absolute; z-index: 2; top: -11px; width: 22px; height: 32px; background: #ef4444; filter: drop-shadow(0 2px 4px rgba(239, 68, 68, 0.35)); }
+    .horn.left { left: 10px; clip-path: polygon(0 100%,100% 100%,25% 0); transform: rotate(-18deg); }
+    .horn.right { right: 10px; clip-path: polygon(0 100%,100% 100%,75% 0); transform: rotate(18deg); }
+    .fx-horns .horn { display: block; }
+    .fx-horns .portrait { box-shadow: 0 0 20px rgba(239, 68, 68, 0.35); border-color: #ef4444; }
+    .fx-rage .portrait { box-shadow: 0 0 22px rgba(220, 38, 38, 0.45); border-color: #dc2626; filter: sepia(0.8) saturate(4) hue-rotate(315deg); }
+    .fx-horns .portrait-wrap, .fx-rage .portrait-wrap { animation: wobble .16s infinite alternate; }
+    .fx-rage::after { content: "💨"; position: absolute; top: 42px; right: 14px; font-size: 32px; animation: smoke .55s infinite alternate; }
+    .cell-delta { border-right: 1px dashed var(--border-light); font-weight: 500; }
+    .cell-total { border-right: 1px solid var(--border-strong); font-weight: 700; }
+    .cell-total.hl-pos { background: var(--pos-bg); }
+    .cell-total.hl-neg { background: var(--orange-bg); }
+    tr.latest-row { background: #f3f5f9; }
+    .txt-plus { color: var(--pos-text) !important; }
+    .txt-minus { color: var(--neg-text) !important; }
+    .txt-zero { color: var(--text-muted) !important; }
+    @keyframes wobble { from { transform: translate(-2px,-1px) rotate(-2deg); } to { transform: translate(2px,1px) rotate(2deg); } }
+    @keyframes smoke { from { transform: translateY(0) scale(.9); opacity: .7; } to { transform: translateY(-10px) scale(1.1); opacity: 1; } }
+  </style>
+</head>
+<body>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<main>
+  <section id="start" class="panel">
+    <h1>เกมนับคะแนน</h1>
+    <label style="display:block; margin-bottom:6px; font-size:0.9rem; font-weight:500; color:var(--text-secondary);">
+      Project ID
+      <input id="projectId" value="score-counter-html-v1" maxlength="80" style="width:100%; margin-top:6px;">
+    </label>
+    <div class="choices">
+      <button type="button" id="chooseInput" class="btn-primary">📱 ฝั่งกรอกคะแนน</button>
+      <button type="button" id="chooseDisplay">📺 ฝั่งแสดงผล</button>
+    </div>
+    <div class="reconnect-hint">
+      มีห้องอยู่แล้ว? <button type="button" id="chooseReconnectInput" class="btn-link">เชื่อมต่อห้องเก่าเพื่อกรอกคะแนน</button>
+    </div>
+    <p id="status" class="status"></p>
+  </section>
+
+  <section id="setup" class="panel hidden">
+    <h2>สร้างห้อง (ผู้เล่น 4 คน)</h2>
+    <div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:14px;">
+      <label style="display:flex; align-items:center; gap:10px; font-weight:500;">
+        <span>เลขห้อง 3 หลัก</span>
+        <input id="setupRoomInput" inputmode="numeric" maxlength="3" placeholder="เช่น 123" style="width:120px; font-weight:700; text-align:center; letter-spacing:2px;">
+      </label>
+      <label style="display:flex; align-items:center; gap:10px; font-weight:500;">
+        <span>ขีดจำกัดแต้มติดลบ</span>
+        <input id="targetInput" type="number" inputmode="numeric" min="1" value="1000" style="width:120px; font-weight:700; text-align:center;">
+      </label>
+    </div>
+    <div id="playerForms"></div>
+    <div class="toolbar" style="margin-top:14px;">
+      <button type="button" id="createRoom" class="btn-primary" style="margin-left:auto;">สร้างห้อง</button>
+      <button type="button" class="back">กลับ</button>
+    </div>
+    <p id="setupError" class="error"></p>
+  </section>
+
+  <section id="join" class="panel hidden">
+    <h2 id="joinTitle">เข้าห้อง</h2>
+    <div class="toolbar">
+      <input id="roomInput" inputmode="numeric" maxlength="3" placeholder="รหัสห้อง 3 หลัก" style="font-size:1.25rem; width:180px; text-align:center; letter-spacing:2px; font-weight:700;">
+      <button type="button" id="joinRoom" class="btn-primary">เชื่อมต่อ</button>
+      <button type="button" class="back">กลับ</button>
+    </div>
+    <p id="joinError" class="error"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div id="tvTopbar" class="tv-topbar hidden">
+      <div class="tv-room"><span id="tvDot" class="tv-status-dot"></span>รหัสห้อง<span id="tvRoomLabel"></span></div>
+      <div id="tvRoundLabel" class="tv-round">ตาที่ 0</div>
+      <div class="tv-rule">แพ้เมื่อติดลบ <span id="tvLimitLabel">-1,000</span></div>
+    </div>
+    <div id="tvSheetContainer" class="sheet-container hidden">
+      <div id="tvSheetScroll" class="sheet-scroll">
+        <table class="score-sheet">
+          <thead id="tvSheetHead"></thead>
+          <tbody id="tvSheetBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="mobilePanel" class="hidden">
+      <div class="panel">
+        <div class="toolbar" style="justify-content:space-between;">
+          <div style="font-size:0.95rem; color:var(--text-secondary);">รหัสห้อง <strong id="mRoomLabel" style="color:var(--text-primary); font-size:1.2rem; letter-spacing:1px;"></strong></div>
+          <div class="toolbar">
+            <button type="button" id="syncNowBtn" style="padding:7px 11px; font-size:0.85rem;">ซิงค์ซ้ำ</button>
+            <button type="button" id="editLastBtn" class="btn-amber" style="padding:7px 11px; font-size:0.85rem;">แก้ไขตาล่าสุด</button>
+            <button type="button" id="resetScores" class="btn-red" style="padding:7px 11px; font-size:0.85rem;">ล้างตาราง</button>
+          </div>
+        </div>
+        <div class="toolbar" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-light);">
+          <label style="font-size:0.9rem; color:var(--text-secondary);">แพ้ที่ลบ
+            <input id="targetEdit" type="number" inputmode="numeric" style="width:85px; padding:6px 8px; margin-left:4px; font-weight:600; text-align:center;">
+          </label>
+          <button type="button" id="saveTarget" style="padding:6px 12px; font-size:0.85rem;">บันทึก</button>
+        </div>
+        <p id="dashStatus" class="status"></p>
+      </div>
+      <div class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <strong id="mRoundTitle" style="font-size:1.1rem; color:var(--text-primary);">ตาที่ 1</strong>
+          <button type="button" id="cancelEditBtn" class="hidden" style="padding:5px 10px; font-size:0.85rem;">ยกเลิกแก้ไข</button>
+        </div>
+        <div id="mobileRoundInputs"></div>
+        <button type="button" id="submitRoundBtn" class="btn-primary" style="width:100%; padding:14px; font-size:1.05rem; margin-top:8px;">บันทึกตาล่าสุด</button>
+      </div>
+      <div class="mini-sheet-wrap">
+        <table class="score-sheet">
+          <thead id="mSheetHead"></thead>
+          <tbody id="mSheetBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = id => document.getElementById(id);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const MAX_DIGITS = 88000, CHUNK_SIZE = 20000, PREFIX = "☁ score_", PLAYERS_N = 4;
+
+  let mode = "", joinPurpose = "display", isReconnectingInput = false;
+  let roomCheckTimer = null, toastTimer = null, reconnectTimer = null, heartbeatTimer = null;
+  let room = "", currentProjectId = "", ws = null, state = null, isEditingLast = false;
+  let sendQueue = Promise.resolve();
+
+  const pendingOutbox = new Map(), inputSigns = new Map(), activeEffects = new Map();
+  const receivedChunks = new Map(), avatarUrls = new Map(), avatarPayloads = new Map();
+
+  function showToastAndGoHome(msg, duration = 3000) {
+    clearTimeout(toastTimer); clearTimeout(roomCheckTimer);
+    clearTimeout(reconnectTimer); clearInterval(heartbeatTimer);
+    isReconnectingInput = false; room = ""; mode = ""; state = null;
+    pendingOutbox.clear();
+    if (ws) { try { ws.close(); } catch {} ws = null; }
+    $("joinRoom").disabled = false;
+    $("joinError").textContent = "";
+    $("roomInput").value = "";
+    setStatus("");
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    toastTimer = setTimeout(() => { t.classList.remove("show"); show("start"); }, duration);
+  }
+
+  async function keepScreenAwake() {
+    try { if ("wakeLock" in navigator) await navigator.wakeLock.request("screen"); } catch {}
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !$("dashboard").classList.contains("hidden")) {
+      keepScreenAwake();
+      if (room && currentProjectId && (!ws || ws.readyState !== WebSocket.OPEN)) connect(currentProjectId);
+      else if (mode === "display" && ws && ws.readyState === WebSocket.OPEN) queuedVariable(cloudName("req"), String(Date.now()));
+    }
+  });
+
+  function show(id) {
+    ["start", "setup", "join", "dashboard"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+    document.body.classList.toggle("tv-mode", id === "dashboard" && mode === "display");
+  }
+
+  function setStatus(txt, isErr = false) {
+    const el = mode === "input" && !$("dashboard").classList.contains("hidden") ? $("dashStatus") : $("status");
+    if (!el) return;
+    el.textContent = txt;
+    el.style.color = isErr ? "var(--neg-text)" : "";
+  }
+
+  const updateConnectionUI = ok => { const d = $("tvDot"); if (d) d.classList.toggle("offline", !ok); };
+  const cloudName = suffix => `${PREFIX}${room}_${suffix}`;
+
+  function bytesToDigits(bytes) {
+    let out = "";
+    for (let i = 0; i < bytes.length; i++) out += String(bytes[i]).padStart(3, "0");
+    return out;
+  }
+
+  function digitsToBytes(digits) {
+    if (!digits || digits.length % 3 !== 0 || !/^\d+$/.test(digits)) throw new Error("ข้อมูลตัวเลขไม่ถูกต้อง");
+    const bytes = new Uint8Array(digits.length / 3);
+    for (let i = 0; i < bytes.length; i++) {
+      const v = Number(digits.slice(i * 3, i * 3 + 3));
+      if (v > 255) throw new Error("ค่าไบต์เกิน 255");
+      bytes[i] = v;
+    }
+    return bytes;
+  }
+
+  const textToDigits = txt => bytesToDigits(enc.encode(txt));
+  const digitsToText = dig => dec.decode(digitsToBytes(dig));
+
+  function packCompactState(st) {
+    const build = (slice, bases = null) => textToDigits(JSON.stringify([
+      st.target,
+      st.players.map((p, i) => [p.id, p.name, p.avatar ? [p.avatar.revision, p.avatar.chunks, p.avatar.bytes] : 0, ...(bases ? [bases[i]] : [])]),
+      slice.map(r => st.players.map(p => r.deltas[p.id] ?? 0)),
+      st.rounds.length - slice.length
+    ]));
+    let digits = build(st.rounds);
+    if (digits.length > MAX_DIGITS) {
+      for (let cut = 1; cut < st.rounds.length; cut += 5) {
+        digits = build(st.rounds.slice(cut), st.players.map(p => st.rounds[cut - 1].totals[p.id] ?? 0));
+        if (digits.length <= MAX_DIGITS) break;
+      }
+    }
+    if (digits.length > MAX_DIGITS) throw new Error(`ข้อมูลใหญ่เกินขีดจำกัด (${digits.length} ตัวเลข)`);
+    return digits;
+  }
+
+  function unpackCompactState(raw) {
+    if (!Array.isArray(raw)) return Array.isArray(raw?.players) ? raw : null;
+    const [target, rawPlayers, rawRounds, roundOffset = 0] = raw;
+    if (!Array.isArray(rawPlayers) || !Array.isArray(rawRounds) || !rawPlayers.length) return null;
+    const run = rawPlayers.map(p => Number(p[3]) || 0);
+    const players = rawPlayers.map((p, i) => ({
+      id: String(p[0]), name: String(p[1]), score: run[i],
+      avatar: Array.isArray(p[2]) ? { revision: String(p[2][0]), chunks: Number(p[2][1]), bytes: Number(p[2][2]) } : null
+    }));
+    const rounds = rawRounds.map(rDeltas => {
+      const deltas = {}, totals = {};
+      players.forEach((p, i) => {
+        const d = Number(rDeltas[i]) || 0;
+        run[i] += d; deltas[p.id] = d; totals[p.id] = run[i]; p.score = run[i];
+      });
+      return { deltas, totals };
+    });
+    return { room, target: Number(target) || 1000, players, rounds, roundOffset: Number(roundOffset) || 0 };
+  }
+
+  function sendRawVariable(name, value) {
+    const val = String(value);
+    if (!/^\d+$/.test(val)) return false;
+    if (val.length > MAX_DIGITS) { setStatus(`ข้อมูลเกินขนาด (${val.length}/${MAX_DIGITS} หลัก)`, true); return false; }
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      pendingOutbox.set(name, val);
+      if (room && currentProjectId) connect(currentProjectId);
+      return false;
+    }
+    ws.send(JSON.stringify({ method: "set", name, value: val }));
+    return true;
+  }
+
+  function queuedVariable(name, value) {
+    const val = String(value);
+    pendingOutbox.set(name, val);
+    sendQueue = sendQueue.then(() => new Promise(res => {
+      if (sendRawVariable(name, val)) pendingOutbox.delete(name);
+      setTimeout(res, 110);
+    }));
+  }
+
+  function flushOutbox() {
+    if (!pendingOutbox.size) return;
+    const items = [...pendingOutbox.entries()];
+    pendingOutbox.clear();
+    items.forEach(([k, v]) => queuedVariable(k, v));
+  }
+
+  function connect(projectId, onReady) {
+    currentProjectId = projectId;
+    clearTimeout(reconnectTimer); clearInterval(heartbeatTimer);
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      if (ws.readyState === WebSocket.OPEN && onReady) onReady();
+      return;
+    }
+    if (ws) { try { ws.close(); } catch {} }
+    setStatus("กำลังเชื่อมต่อเซิร์ฟเวอร์...");
+    ws = new WebSocket("wss://clouddata.turbowarp.org");
+    ws.onopen = () => {
+      updateConnectionUI(true);
+      ws.send(JSON.stringify({ method: "handshake", project_id: projectId, user: "ScoreBoard" + Math.random().toString(10).slice(2, 8) }));
+      setStatus("เชื่อมต่อแล้ว (ซิงค์อัตโนมัติ)");
+      setTimeout(() => { flushOutbox(); if (onReady) onReady(); }, 150);
+      heartbeatTimer = setInterval(() => {}, 25000);
+    };
+    ws.onmessage = e => {
+      for (const line of String(e.data).split("
+")) {
+        if (!line) continue;
+        try { handleCloudMessage(JSON.parse(line)); } catch {}
+      }
+    };
+    ws.onerror = () => {
+      updateConnectionUI(false);
+      if (isReconnectingInput) { showToastAndGoHome("ไม่พบห้อง"); return; }
+      setStatus("การเชื่อมต่อขัดข้อง กำลังลองใหม่...", true);
+    };
+    ws.onclose = () => {
+      updateConnectionUI(false); clearInterval(heartbeatTimer);
+      if (isReconnectingInput) return;
+      if (room && !$("dashboard").classList.contains("hidden")) {
+        setStatus("หลุดการเชื่อมต่อ กำลังต่อใหม่ใน 2 วินาที...", true);
+        reconnectTimer = setTimeout(() => connect(currentProjectId, () => {
+          if (mode === "display") queuedVariable(cloudName("req"), String(Date.now()));
+          else if (mode === "input" && state) publishSnapshot(false);
+        }), 2000);
+      }
+    };
+  }
+
+  function handleCloudMessage(msg) {
+    if (msg.method !== "set" || typeof msg.name !== "string") return;
+    const base = `${PREFIX}${room}_`;
+    if (!msg.name.startsWith(base)) return;
+    const suffix = msg.name.slice(base.length);
+
+    if (suffix === "state") {
+      const rawVal = String(msg.value || "").trim();
+      if (!rawVal || rawVal === "0") { if (isReconnectingInput) showToastAndGoHome("ไม่พบห้อง"); return; }
+      try {
+        const next = unpackCompactState(JSON.parse(digitsToText(rawVal)));
+        if (!next) { if (isReconnectingInput) showToastAndGoHome("ไม่พบห้อง"); return; }
+        state = next;
+        if (isReconnectingInput) {
+          isReconnectingInput = false;
+          clearTimeout(roomCheckTimer);
+          $("joinRoom").disabled = false;
+          inputSigns.clear(); isEditingLast = false;
+          state.players.forEach(p => inputSigns.set(p.id, "-"));
+          $("mRoomLabel").textContent = room;
+          $("mobilePanel").classList.remove("hidden");
+          $("tvTopbar").classList.add("hidden");
+          $("tvSheetContainer").classList.add("hidden");
+          $("targetEdit").value = state.target;
+          show("dashboard");
+          keepScreenAwake();
+          buildMobileInputs();
+          render();
+          setStatus("เชื่อมต่อห้องเดิมสำเร็จ");
+          return;
+        }
+        render();
+      } catch { if (isReconnectingInput) showToastAndGoHome("ไม่พบห้อง"); }
+      return;
+    }
+
+    if (suffix === "req" && mode === "input" && !isReconnectingInput && state) { publishSnapshot(true); return; }
+
+    const avMatch = suffix.match(/^a_(p\d+)_([0-9]+)_(\d+)$/);
+    if (avMatch) {
+      const [, pid, rev, idx] = avMatch, key = `${pid}_${rev}`;
+      const bucket = receivedChunks.get(key) || {};
+      bucket[Number(idx)] = String(msg.value);
+      receivedChunks.set(key, bucket);
+      if (mode === "input" && state) buildMobileInputs();
+      render();
+      return;
+    }
+
+    const fxMatch = suffix.match(/^fx_(p\d+)_(horns|rage)$/);
+    if (fxMatch) triggerEffect(fxMatch[1], fxMatch[2]);
+  }
+
+  function buildFixedPlayerForms() {
+    $("playerForms").innerHTML = "";
+    for (let i = 0; i < PLAYERS_N; i++) {
+      const row = document.createElement("div");
+      row.className = "player-row form-row";
+      row.innerHTML = `<input class="player-name" type="text" maxlength="16" placeholder="ชื่อผู้เล่น ${i + 1}"><input class="player-file" type="file" accept="image/*" style="max-width:185px; font-size:0.85rem; padding:6px;"><img class="preview hidden" alt="">`;
+      row.querySelector(".player-file").onchange = () => {
+        const f = row.querySelector(".player-file").files[0], img = row.querySelector(".preview");
+        if (!f) return;
+        if (!f.type.startsWith("image/")) { $("setupError").textContent = "กรุณาเลือกไฟล์รูปภาพ"; return; }
+        img.src = URL.createObjectURL(f); img.classList.remove("hidden");
+      };
+      $("playerForms").appendChild(row);
+    }
+  }
+
+  async function compressImage(file) {
+    const bmp = await createImageBitmap(file);
+    let w = bmp.width, h = bmp.height, max = 96;
+    if (Math.max(w, h) > max) { const s = max / Math.max(w, h); w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s)); }
+    const c = document.createElement("canvas"), ctx = c.getContext("2d");
+    c.width = w; c.height = h; ctx.drawImage(bmp, 0, 0, w, h); bmp.close?.();
+    let blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.5));
+    if (!blob) throw new Error("บีบอัดรูปไม่สำเร็จ");
+    if (blob.size * 3 > 75000) {
+      c.width = Math.max(1, Math.round(w * 0.7)); c.height = Math.max(1, Math.round(h * 0.7));
+      ctx.drawImage(c, 0, 0, c.width, c.height);
+      blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.35));
+    }
+    if (!blob || blob.size * 3 > 85000) throw new Error("รูปใหญ่เกินไป กรุณาเลือกรูปอื่น");
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return { digits: bytesToDigits(bytes), byteLength: bytes.length };
+  }
+
+  function queueAvatar(pid, av) {
+    if (!av?.digits || !av.revision) return;
+    const chunks = [];
+    for (let i = 0; i < av.digits.length; i += CHUNK_SIZE) chunks.push(av.digits.slice(i, i + CHUNK_SIZE));
+    av.chunks = chunks.length;
+    avatarPayloads.set(`${pid}_${av.revision}`, { ...av, chunks });
+    chunks.forEach((ch, idx) => queuedVariable(cloudName(`a_${pid}_${av.revision}_${idx}`), ch));
+  }
+
+  function publishSnapshot(includeImages = false) {
+    if (!state || mode !== "input") return;
+    try {
+      const encState = packCompactState(state);
+      queuedVariable(cloudName("state"), encState);
+      if (includeImages) state.players.forEach(p => { const av = avatarPayloads.get(`${p.id}_${p.avatar?.revision}`); if (av) queueAvatar(p.id, av); });
+      setStatus(`ซิงค์ล่าสุดแล้ว (${encState.length.toLocaleString()} / 90,000 หลัก)`);
+    } catch (e) { setStatus(e.message || "ส่งข้อมูลไม่สำเร็จ", true); }
+  }
+
+  async function createGame() {
+    $("setupError").textContent = "";
+    const customRoom = $("setupRoomInput").value.trim();
+    if (!/^\d{3}$/.test(customRoom)) { $("setupError").textContent = "กรุณากรอกเลขห้อง 3 หลัก (ตัวเลข 000-999)"; return; }
+    const rows = [...$("playerForms").querySelectorAll(".player-row")];
+    $("createRoom").disabled = true;
+    try {
+      const players = [];
+      inputSigns.clear(); isEditingLast = false;
+      for (let i = 0; i < rows.length; i++) {
+        const pid = `p${i + 1}`, file = rows[i].querySelector(".player-file").files[0];
+        const p = { id: pid, name: rows[i].querySelector(".player-name").value.trim() || `ผู้เล่น ${i + 1}`, score: 0, avatar: null };
+        inputSigns.set(pid, "-");
+        if (file) {
+          const packed = await compressImage(file);
+          const rev = String(Date.now()) + String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+          p.avatar = { revision: rev, chunks: Math.ceil(packed.digits.length / CHUNK_SIZE), bytes: packed.byteLength };
+          avatarPayloads.set(`${pid}_${rev}`, { ...packed, revision: rev });
+        }
+        players.push(p);
+      }
+      mode = "input"; room = customRoom;
+      state = { room, target: Math.max(1, Math.abs(Number($("targetInput").value)) || 1000), players, rounds: [], roundOffset: 0 };
+      $("mRoomLabel").textContent = room;
+      $("mobilePanel").classList.remove("hidden"); $("tvTopbar").classList.add("hidden"); $("tvSheetContainer").classList.add("hidden");
+      $("targetEdit").value = state.target;
+      show("dashboard"); keepScreenAwake();
+      connect($("projectId").value.trim(), () => publishSnapshot(true));
+      buildMobileInputs(); render();
+    } catch (e) { $("setupError").textContent = e.message || "สร้างห้องไม่สำเร็จ"; }
+    finally { $("createRoom").disabled = false; }
+  }
+
+  function joinGame() {
+    $("joinError").textContent = "";
+    const entered = $("roomInput").value.trim();
+    if (!/^\d{3}$/.test(entered)) { $("joinError").textContent = "กรอกรหัสห้อง 3 หลัก"; return; }
+    room = entered;
+    if (joinPurpose === "input") {
+      mode = "input"; isReconnectingInput = true; state = null;
+      $("joinRoom").disabled = true;
+      $("joinError").style.color = "var(--text-secondary)";
+      $("joinError").textContent = "กำลังค้นหาห้อง...";
+      clearTimeout(roomCheckTimer);
+      roomCheckTimer = setTimeout(() => { if (isReconnectingInput) showToastAndGoHome("ไม่พบห้อง"); }, 4000);
+      connect($("projectId").value.trim(), () => queuedVariable(cloudName("req"), String(Date.now())));
+      return;
+    }
+    mode = "display"; isReconnectingInput = false;
+    $("tvRoomLabel").textContent = room;
+    $("tvTopbar").classList.remove("hidden"); $("tvSheetContainer").classList.remove("hidden"); $("mobilePanel").classList.add("hidden");
+    show("dashboard"); keepScreenAwake();
+    connect($("projectId").value.trim(), () => queuedVariable(cloudName("req"), String(Date.now())));
+  }
+
+  function triggerEffect(pid, type) {
+    const ex = activeEffects.get(pid);
+    if (ex) clearTimeout(ex.timer);
+    activeEffects.set(pid, { type, timer: setTimeout(() => { activeEffects.delete(pid); render(); }, 5500) });
+    render();
+  }
+
+  function avatarUrl(p) {
+    const av = p.avatar;
+    if (!av?.revision) return "";
+    const key = `${p.id}_${av.revision}`;
+    if (avatarUrls.has(key)) return avatarUrls.get(key);
+    const local = avatarPayloads.get(key);
+    if (local?.digits) {
+      try { const u = URL.createObjectURL(new Blob([digitsToBytes(local.digits)], { type: "image/jpeg" })); avatarUrls.set(key, u); return u; } catch {}
+    }
+    const bucket = av.chunks ? receivedChunks.get(key) : null;
+    if (!bucket) return "";
+    const parts = [];
+    for (let i = 0; i < av.chunks; i++) { if (typeof bucket[i] !== "string") return ""; parts.push(bucket[i]); }
+    try {
+      const bytes = digitsToBytes(parts.join(""));
+      if (av.bytes && bytes.length !== av.bytes) return "";
+      const u = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })); avatarUrls.set(key, u); return u;
+    } catch { return ""; }
+  }
+
+  function updateSignUI(pid, sign) {
+    inputSigns.set(pid, sign);
+    const btn = $(`signBtn_${pid}`);
+    if (btn) { btn.textContent = sign === "-" ? "−" : "+"; btn.className = `sign-toggle ${sign === "-" ? "is-minus" : "is-plus"}`; }
+  }
+
+  function buildMobileInputs() {
+    if (!state) return;
+    const box = $("mobileRoundInputs"); box.innerHTML = "";
+    for (const p of state.players) {
+      const sign = inputSigns.get(p.id) || "-", pic = avatarUrl(p), card = document.createElement("div");
+      card.className = "m-round-card";
+      card.innerHTML = `<div class="m-p-info">${pic ? `<img class="m-avatar" src="${pic}" alt="">` : `<div class="m-avatar">•</div>`}<div style="min-width:0;"><div class="m-p-name"></div><div class="m-p-total" id="mTotal_${p.id}">+0</div></div></div><div class="m-input-group"><button type="button" class="sign-toggle ${sign === '-' ? 'is-minus' : 'is-plus'}" id="signBtn_${p.id}">${sign === '-' ? '−' : '+'}</button><input type="number" inputmode="numeric" class="m-num-input" id="numIn_${p.id}" placeholder="0"></div>`;
+      card.querySelector(".m-p-name").textContent = p.name;
+      card.querySelector(`#signBtn_${p.id}`).onclick = () => updateSignUI(p.id, (inputSigns.get(p.id) || "-") === "-" ? "+" : "-");
+      box.appendChild(card);
+    }
+  }
+
+  const fmtSigned = n => { const v = Math.trunc(Number(n) || 0); return v > 0 ? `+${v.toLocaleString()}` : v < 0 ? v.toLocaleString() : "+0"; };
+  const numCls = n => n > 0 ? "txt-plus" : n < 0 ? "txt-minus" : "txt-zero";
+
+  function renderScoreTable(headEl, bodyEl, isTV) {
+    if (!state) return;
+    const limit = Number(state.target) || 1000, offset = Number(state.roundOffset) || 0;
+    let head = `<tr>${isTV ? '<th class="col-round">ตาที่</th>' : ''}`;
+    for (const p of state.players) {
+      if (isTV) {
+        const s = Number(p.score) || 0, loser = s <= -limit, safe = s >= 200;
+        const pct = s < 0 ? Math.min(100, Math.round((Math.abs(s) / limit) * 100)) : 0;
+        const fx = activeEffects.get(p.id), pic = avatarUrl(p);
+        const badge = loser ? '<div class="th-badge badge-pig" title="แพ้แล้ว">🐷</div>' : safe ? '<div class="th-badge badge-safe">ลอยลำ</div>' : pct >= 75 ? '<div class="th-badge badge-danger">ใกล้แพ้</div>' : '<div class="th-badge"></div>';
+        head += `<th colspan="2" class="${loser ? 'is-loser' : safe ? 'is-safe' : ''}"><div class="th-player-box ${fx ? `fx-${fx.type}` : ''}">${badge}<div class="portrait-wrap"><i class="horn left"></i><i class="horn right"></i>${pic ? `<img class="portrait" src="${pic}" alt="">` : `<div class="portrait">${p.name.slice(0, 1)}</div>`}</div><div class="th-p-name">${p.name}</div></div></th>`;
+      } else head += `<th colspan="2">${p.name}</th>`;
+    }
+    headEl.innerHTML = head + "</tr>";
+
+    const rounds = state.rounds || [];
+    if (!rounds.length) {
+      bodyEl.innerHTML = `<tr><td colspan="${state.players.length * 2 + (isTV ? 1 : 0)}" class="muted" style="padding:28px;">—</td></tr>`;
+      return;
+    }
+    bodyEl.innerHTML = rounds.map((r, i) => {
+      const cells = state.players.map(p => {
+        const d = r.deltas[p.id] ?? 0, t = r.totals[p.id] ?? 0;
+        return `<td class="cell-delta ${numCls(d)}">${fmtSigned(d)}</td><td class="cell-total ${numCls(t)} ${t > 0 ? 'hl-pos' : t < 0 ? 'hl-neg' : ''}">${fmtSigned(t)}</td>`;
+      }).join("");
+      return `<tr class="${i === rounds.length - 1 ? 'latest-row' : ''}">${isTV ? `<td class="muted" style="font-size:1.1rem; border-right:1px solid var(--border-strong);">${offset + i + 1}</td>` : ""}${cells}</tr>`;
+    }).join("");
+  }
+
+  function render() {
+    if (!state) return;
+    const limit = Number(state.target) || 1000, rounds = state.rounds || [], totalR = (Number(state.roundOffset) || 0) + rounds.length;
+    if (mode === "input") {
+      $("targetEdit").value = limit;
+      $("editLastBtn").disabled = !rounds.length || isEditingLast;
+      const ed = isEditingLast && rounds.length > 0;
+      if (!ed) isEditingLast = false;
+      $("mRoundTitle").textContent = ed ? `แก้ไขตาที่ ${totalR}` : `ตาที่ ${totalR + 1}`;
+      $("mRoundTitle").style.color = ed ? "var(--warn-text)" : "var(--text-primary)";
+      $("cancelEditBtn").classList.toggle("hidden", !ed);
+      $("submitRoundBtn").textContent = ed ? "บันทึกการแก้ไขตาล่าสุด" : "บันทึกตาล่าสุด";
+      $("submitRoundBtn").className = ed ? "btn-amber" : "btn-primary";
+      for (const p of state.players) {
+        const el = $(`mTotal_${p.id}`);
+        if (el) {
+          const s = Number(p.score) || 0;
+          el.textContent = s <= -limit ? `🐷 แพ้แล้ว (${fmtSigned(s)})` : `รวม ${fmtSigned(s)}`;
+          el.className = `m-p-total ${numCls(s)}`;
+        }
+      }
+      renderScoreTable($("mSheetHead"), $("mSheetBody"), false);
+      return;
+    }
+    $("tvLimitLabel").textContent = `-${limit.toLocaleString()}`;
+    $("tvRoundLabel").textContent = `ตาที่ ${totalR}`;
+    renderScoreTable($("tvSheetHead"), $("tvSheetBody"), true);
+    $("tvSheetScroll").scrollTop = $("tvSheetScroll").scrollHeight;
+  }
+
+  $("editLastBtn").onclick = () => {
+    if (!state || mode !== "input" || !state.rounds.length) return;
+    isEditingLast = true;
+    const last = state.rounds[state.rounds.length - 1];
+    for (const p of state.players) {
+      const v = last.deltas[p.id] ?? 0, inp = $(`numIn_${p.id}`);
+      updateSignUI(p.id, v > 0 ? "+" : "-");
+      inp.value = v !== 0 ? Math.abs(v) : "";
+    }
+    render();
+  };
+
+  $("cancelEditBtn").onclick = () => {
+    isEditingLast = false;
+    state.players.forEach(p => { updateSignUI(p.id, "-"); const inp = $(`numIn_${p.id}`); if (inp) inp.value = ""; });
+    render();
+  };
+
+  $("submitRoundBtn").onclick = () => {
+    if (!state || mode !== "input") return;
+    const baseIdx = isEditingLast ? state.rounds.length - 2 : state.rounds.length - 1;
+    const base = baseIdx >= 0 ? state.rounds[baseIdx] : null;
+    const deltas = {}, totals = {}, danger = -(state.target * 0.9);
+    for (const p of state.players) {
+      const inp = $(`numIn_${p.id}`), raw = Math.abs(Math.trunc(Number(inp.value) || 0));
+      const d = raw === 0 ? 0 : ((inputSigns.get(p.id) || "-") === "-" ? -raw : raw);
+      const oldS = base ? (Number(base.totals[p.id]) || 0) : (isEditingLast ? (p.score - (state.rounds[state.rounds.length - 1].deltas[p.id] || 0)) : p.score);
+      const newS = oldS + d;
+      deltas[p.id] = d; totals[p.id] = newS; p.score = newS;
+      if (d < -300) { queuedVariable(cloudName(`fx_${p.id}_rage`), String(Date.now())); triggerEffect(p.id, "rage"); }
+      if (oldS > danger && newS <= danger) { queuedVariable(cloudName(`fx_${p.id}_horns`), String(Date.now())); triggerEffect(p.id, "horns"); }
+      inp.value = ""; updateSignUI(p.id, "-");
+    }
+    if (isEditingLast && state.rounds.length) { state.rounds[state.rounds.length - 1] = { deltas, totals }; isEditingLast = false; }
+    else state.rounds.push({ deltas, totals });
+    render(); publishSnapshot(false);
+  };
+
+  $("syncNowBtn").onclick = () => { if (state && mode === "input") publishSnapshot(true); };
+  $("chooseInput").onclick = () => { mode = "input"; $("setupError").textContent = ""; $("setupRoomInput").value = String(Math.floor(100 + Math.random() * 900)); buildFixedPlayerForms(); show("setup"); };
+  $("chooseDisplay").onclick = () => { mode = "display"; joinPurpose = "display"; $("joinTitle").textContent = "เข้าห้อง (ฝั่งแสดงผล)"; $("joinError").style.color = ""; $("joinError").textContent = ""; $("joinRoom").disabled = false; show("join"); };
+  $("chooseReconnectInput").onclick = () => { mode = "input"; joinPurpose = "input"; $("joinTitle").textContent = "เชื่อมต่อห้องเก่าเพื่อกรอกคะแนน"; $("joinError").style.color = ""; $("joinError").textContent = ""; $("joinRoom").disabled = false; show("join"); };
+  $("createRoom").onclick = createGame;
+  $("joinRoom").onclick = joinGame;
+  $("saveTarget").onclick = () => { const v = Math.abs(Number($("targetEdit").value)); if (state && Number.isFinite(v) && v >= 1) { state.target = Math.trunc(v); render(); publishSnapshot(false); } };
+  $("resetScores").onclick = () => {
+    if (!state || mode !== "input" || !confirm("ล้างตารางคะแนนทั้งหมด?")) return;
+    isEditingLast = false; state.rounds = []; state.roundOffset = 0; activeEffects.clear();
+    state.players.forEach(p => { p.score = 0; const inp = $(`numIn_${p.id}`); if (inp) inp.value = ""; updateSignUI(p.id, "-"); });
+    render(); publishSnapshot(false);
+  };
+  document.querySelectorAll(".back").forEach(b => b.onclick = () => {
+    isReconnectingInput = false; clearTimeout(roomCheckTimer); $("joinRoom").disabled = false;
+    room = ""; mode = ""; clearTimeout(reconnectTimer); clearInterval(heartbeatTimer);
+    if (ws) { try { ws.close(); } catch {} } show("start");
+  });
+});
+</script>
+</body>
+</html>
